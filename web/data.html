@@ -161,8 +161,8 @@
       </div>`;
   }
 
-  function renderHistory() {
-    const list = window.PocketStore.load();
+  async function renderHistory() {
+    const list = await window.PocketStore.load();
     const w = window.PocketStore.warning();
     msg($("store-msg"), w, true);
     if (!list.length) {
@@ -183,16 +183,16 @@
         <td><button class="ghost del" data-id="${esc(r.id)}" type="button" style="margin:0;padding:6px 10px">×</button></td>
       </tr>`).join("")}</tbody></table>`;
     document.querySelectorAll(".del").forEach((b) => b.addEventListener("click", () => {
-      window.PocketStore.remove(b.dataset.id); renderHistory();
+      window.PocketStore.remove(b.dataset.id).then(renderHistory).catch((e) => msg($("store-msg"), e.message, true));
     }));
     document.querySelectorAll(".cmp").forEach((c) => c.addEventListener("change", compare));
     $("compare").innerHTML = "";
   }
 
-  function compare() {
+  async function compare() {
     const checked = Array.from(document.querySelectorAll(".cmp:checked")).map((c) => c.dataset.id);
     if (checked.length !== 2) { $("compare").innerHTML = checked.length ? '<p class="muted">Оберіть два запуски для порівняння.</p>' : ""; return; }
-    const list = window.PocketStore.load();
+    const list = await window.PocketStore.load();
     const a = list.find((r) => r.id === checked[0]), b = list.find((r) => r.id === checked[1]);
     const rows = [
       ["Платних", a.metrics.paid, b.metrics.paid, ""],
@@ -228,7 +228,7 @@
     }).catch(() => msg($("import-msg"), "Не вдалося завантажити приклад. Запущено сервер з папки web?", true));
   });
 
-  $("run").addEventListener("click", () => {
+  $("run").addEventListener("click", async () => {
     const m = window.PocketAnalysis.analyze(state.users, state.events);
     renderResult(m);
     const name = $("run-name").value.trim() || ("Запуск " + new Date().toLocaleString("uk-UA"));
@@ -244,25 +244,29 @@
       },
       metrics: m,
     };
-    window.PocketStore.add(run);
-    renderHistory();
-    msg($("store-msg"), window.PocketStore.warning() || ("Запуск «" + name + "» збережено."), !!window.PocketStore.warning());
+    try {
+      await window.PocketStore.add(run);
+      await renderHistory();
+      msg($("store-msg"), window.PocketStore.warning() || ("Запуск «" + name + "» збережено" + (window.PocketStore.mode() === "file" ? " у файл data/history/runs.json." : " у браузері.")), !!window.PocketStore.warning());
+    } catch (e) {
+      msg($("store-msg"), "Не вдалося зберегти: " + e.message, true);
+    }
   });
 
-  $("export-hist").addEventListener("click", () => {
-    download("pocket-history.json", window.PocketStore.exportJson(window.PocketStore.load()));
+  $("export-hist").addEventListener("click", async () => {
+    const list = await window.PocketStore.load();
+    download("pocket-history.json", window.PocketStore.exportJson(list));
   });
   $("import-hist").addEventListener("change", () => {
     const f = $("import-hist").files[0];
     if (!f) return;
-    f.text().then((t) => {
-      const res = window.PocketStore.importJson(t);
+    f.text().then((t) => window.PocketStore.importJson(t)).then((res) => {
       msg($("store-msg"), "Імпортовано нових запусків: " + res.added, false);
-      renderHistory();
+      return renderHistory();
     }).catch((e) => msg($("store-msg"), "Не вдалося імпортувати: " + e.message, true));
   });
 
-  renderHistory();
+  window.PocketStore.init().then(renderHistory);
 })();
 </script>
 </body>
