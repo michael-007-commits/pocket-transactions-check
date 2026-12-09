@@ -7,38 +7,57 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="topbar"><div class="wrap">
+  <a class="brand" href="index.html">Pocket · кейс</a>
+  <nav class="links" aria-label="Розділи">
+    <a href="index.html" aria-current="page">Головна</a>
+    <a href="task1.html">Завдання 1</a>
+    <a href="task2.html">Завдання 2</a>
+  </nav>
+</div></div>
 <div class="wrap">
-  <header>
-    <p class="kicker">IT School · Кейсове завдання Pocket</p>
-    <h1>Два завдання, два застосунки</h1>
-    <nav aria-label="Розділи">
-      <a href="index.html" aria-current="page">Головна</a>
-      <a href="task1.html">Завдання 1</a>
-      <a href="task2.html">Завдання 2</a>
-    </nav>
-  </header>
+  <section class="hero">
+    <span class="eyebrow">IT School · тестове завдання</span>
+    <h1>Від даних до рішення з цифрами</h1>
+    <p class="lead">Два завдання з кейсу Pocket: аналіз утримання платних користувачів і прототип AI-фічі з юніт-економікою. Усе працює у браузері.</p>
+    <div class="cta">
+      <a class="btn" href="task1.html">Завдання 1 →</a>
+      <a class="btn ghost" href="task2.html">Завдання 2 →</a>
+    </div>
+  </section>
 
-  <div class="grid grid-2">
-    <section class="card">
-      <p class="kicker">Завдання 1</p>
-      <h3>Аналіз даних і продуктове рішення</h3>
-      <p>Перевірка висновку команди про AI Insights, пошук головної проблеми для утримання і вибір AI-фічі.</p>
-      <p><a href="task1.html">Відкрити →</a></p>
-    </section>
-    <section class="card">
-      <p class="kicker">Завдання 2</p>
-      <h3>Прототип і юніт-економіка</h3>
-      <p>Перевірка даних на дублі, збої і категорії; розрахунок вартості AI та окупності.</p>
-      <p><a href="task2.html">Відкрити →</a></p>
-    </section>
-  </div>
+  <section class="block">
+    <div class="grid grid-2">
+      <a class="card" href="task1.html" style="text-decoration:none;color:inherit">
+        <p class="kicker">Крок 1</p>
+        <h3>Аналіз даних і продуктове рішення</h3>
+        <p class="muted">Перевірка висновку про AI Insights, головна проблема для утримання і вибір фічі з A/B-тестом.</p>
+      </a>
+      <a class="card" href="task2.html" style="text-decoration:none;color:inherit">
+        <p class="kicker">Крок 2</p>
+        <h3>Прототип і юніт-економіка</h3>
+        <p class="muted">Перевірка даних на дублі, збої і категорії; калькулятор вартості AI та окупності.</p>
+      </a>
+    </div>
+  </section>
 
-  <h2>Як відкрити локально</h2>
-  <p>Потрібен Python 3. Перейдіть у корінь репозиторію і виконайте:</p>
-  <pre class="card" style="overflow:auto">python3 -m http.server 8000 -d web</pre>
-  <p>Після цього відкрийте <strong>http://localhost:8000</strong> у браузері. Файли нічого не завантажують з мережі, крім шрифтів системи.</p>
+  <section class="block">
+    <h2>Як це працює</h2>
+    <div class="grid grid-3">
+      <div class="card soft"><p class="kicker">01</p><h3>Перевірка гіпотези</h3><p class="muted">Кореляцію рахуємо на даних і відділяємо від причинності.</p></div>
+      <div class="card soft"><p class="kicker">02</p><h3>Правила, а не здогади</h3><p class="muted">Дублі, збої і категорії позначаються правилами. Неповні дані не дають суми.</p></div>
+      <div class="card soft"><p class="kicker">03</p><h3>Цифри з умови</h3><p class="muted">Вартість AI і окупність рахуються з параметрів кейсу, припущення позначені.</p></div>
+    </div>
+  </section>
 
-  <footer>Дані в застосунках — узагальнені результати аналізу або синтетичні приклади. Вихідні дані кейсу сюди не входять.</footer>
+  <section class="block">
+    <h2>Запуск локально</h2>
+    <p class="muted">Потрібен Python 3. Перейдіть у корінь репозиторію і виконайте:</p>
+    <div class="card soft"><code>python3 -m http.server 8000 -d web</code></div>
+    <p style="margin-top:12px">Після цього відкрийте <strong>http://localhost:8000</strong>. Застосунки нічого не завантажують із мережі.</p>
+  </section>
+
+  <footer>Дані в застосунках — узагальнені результати або синтетичні приклади. Вихідні дані кейсу сюди не входять.</footer>
 </div>
 </body>
 </html>
