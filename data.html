@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дані і історія аналізу</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+  <a class="brand" href="index.html">Pocket · кейс</a>
+  <nav class="links" aria-label="Розділи">
+    <a href="index.html">Головна</a>
+    <a href="task1.html">Завдання 1</a>
+    <a href="task2.html">Завдання 2</a>
+    <a href="data.html" aria-current="page">Дані</a>
+  </nav>
+</div></div>
+
+<div class="wrap">
+  <section class="hero">
+    <span class="eyebrow">Дані і історія</span>
+    <h1>Імпорт, аналіз і збереження</h1>
+    <p class="lead">Завантажте CSV, запустіть аналіз і збережіть результат. Наступний набір даних порівняйте з попереднім.</p>
+  </section>
+
+  <section class="block" aria-labelledby="h-data">
+    <h2 id="h-data">1. Дані</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Завантажити CSV</h3>
+        <p class="muted">Три файли: users.csv, events.csv і insights.csv (необов'язковий). Можна також взяти синтетичний приклад.</p>
+        <label for="f-users">users.csv</label>
+        <input id="f-users" type="file" accept=".csv,text/csv">
+        <label for="f-events">events.csv</label>
+        <input id="f-events" type="file" accept=".csv,text/csv">
+        <label for="f-insights">insights.csv (необов'язково)</label>
+        <input id="f-insights" type="file" accept=".csv,text/csv">
+        <button id="load-sample" type="button" class="ghost">Завантажити синтетичний приклад</button>
+        <div id="import-msg" class="alert" role="status" hidden></div>
+      </div>
+      <div class="card soft">
+        <h3>Поточний набір</h3>
+        <div id="dataset" class="muted">Дані ще не завантажено.</div>
+        <p style="margin-top:14px"><span class="kicker">Експорт</span></p>
+        <button id="dl-users" type="button" class="ghost" disabled>users.csv</button>
+        <button id="dl-events" type="button" class="ghost" disabled>events.csv</button>
+        <button id="dl-insights" type="button" class="ghost" disabled>insights.csv</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="h-run">
+    <h2 id="h-run">2. Аналіз і збереження</h2>
+    <div class="card">
+      <label for="run-name">Назва запуску</label>
+      <input id="run-name" type="text" placeholder="наприклад: вересень, після виправлення синхронізації">
+      <button id="run" type="button" disabled>Запустити і зберегти</button>
+      <div id="result" style="margin-top:16px"></div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="h-hist">
+    <h2 id="h-hist">3. Історія</h2>
+    <div id="store-msg" class="alert" role="status" hidden></div>
+    <div class="card">
+      <div class="table-wrap" id="history"></div>
+      <div id="compare" style="margin-top:18px"></div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+        <button id="export-hist" type="button" class="ghost">Експорт історії (JSON)</button>
+        <label class="btn ghost" style="margin:0;cursor:pointer;display:inline-block;padding:11px 16px;border:1px solid var(--line);border-radius:12px">
+          Імпорт історії (JSON)
+          <input id="import-hist" type="file" accept=".json,application/json" style="display:none">
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <footer>Історія зберігається в цьому браузері. Самі дані в історію не потрапляють, лише результати аналізу і відбиток набору.</footer>
+</div>
+
+<script src="js/csv.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/analysis.js"></script>
+<script src="js/store.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const state = { users: null, events: null, insights: null, texts: {} };
+  const pp = (x) => (x > 0 ? "+" : "") + String(x.toFixed(1)).replace(".", ",") + " п.п.";
+  const pc = (x) => String(x.toFixed(1)).replace(".", ",") + "%";
+
+  function msg(el, text, isError) {
+    el.hidden = !text;
+    el.textContent = text || "";
+    el.style.borderStyle = isError ? "dashed" : "solid";
+  }
+
+  function readFile(input, kind) {
+    const f = input.files && input.files[0];
+    if (!f) return Promise.resolve();
+    return f.text().then((text) => {
+      const rows = window.PocketCsv.parse(text);
+      const err = window.PocketAnalysis.validate(kind, rows);
+      if (err) { msg($("import-msg"), kind + ".csv: " + err, true); return; }
+      state[kind] = rows;
+      state.texts[kind] = text;
+      msg($("import-msg"), kind + ".csv завантажено: " + rows.length + " рядків", false);
+      refresh();
+    });
+  }
+
+  function refresh() {
+    const ready = state.users && state.events;
+    $("run").disabled = !ready;
+    ["users", "events", "insights"].forEach((k) => ($("dl-" + k).disabled = !state[k]));
+    if (!ready) return;
+    const dates = state.events.map((e) => e.event_date).filter(Boolean).sort();
+    const fp = window.PocketAnalysis.fingerprint(state.texts.users + "\n" + state.texts.events);
+    $("dataset").innerHTML = `Користувачів: <strong>${state.users.length}</strong><br>
+      Подій: <strong>${state.events.length}</strong><br>
+      Інсайтів: <strong>${state.insights ? state.insights.length : "—"}</strong><br>
+      Період подій: ${dates[0] || "—"} … ${dates[dates.length - 1] || "—"}<br>
+      Відбиток набору: <code>${fp}</code>`;
+  }
+
+  function download(name, text) {
+    const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function renderResult(m) {
+    $("result").innerHTML = `
+      <div class="grid grid-2">
+        <div class="card">
+          <p class="kicker">Утримання</p>
+          <div class="big">${pc(m.renewalRate)}</div>
+          <p class="muted">${m.renewed} з ${m.paid} платних продовжили</p>
+          <p>Відкривали AI Insights: ${pc(m.openers.renewal)} (${m.openers.n}) · не відкривали: ${pc(m.nonOpeners.renewal)} (${m.nonOpeners.n})</p>
+          <p><strong>Різниця: ${pp(m.gapPp)}</strong></p>
+        </div>
+        <div class="card">
+          <p class="kicker">Проблеми з даними</p>
+          <table>
+            <tbody>
+              <tr><td>Збій синхронізації</td><td class="num">${m.problems.syncN} · ${pc(m.problems.sync)}</td></tr>
+              <tr><td>Дублікати</td><td class="num">${m.problems.dupN} · ${pc(m.problems.dup)}</td></tr>
+              <tr><td>Виправлення категорій</td><td class="num">${m.problems.catN} · ${pc(m.problems.cat)}</td></tr>
+              <tr><td>Без жодної проблеми</td><td class="num">${m.problems.noneN} · ${pc(m.problems.none)}</td></tr>
+            </tbody>
+          </table>
+          <p class="muted" style="margin-top:8px">Правила: дублі ${m.rules.usersWithDup}, збої ${m.rules.usersWithSync}, пропозиції категорій ${m.rules.usersWithCategorySuggestion} користувачів. Дата перевірки: ${m.asOf}.</p>
+        </div>
+      </div>`;
+  }
+
+  async function renderHistory() {
+    const list = await window.PocketStore.load();
+    const w = window.PocketStore.warning();
+    msg($("store-msg"), w, true);
+    if (!list.length) {
+      $("history").innerHTML = '<p class="muted">Історія порожня. Запустіть аналіз, щоб зберегти перший результат.</p>';
+      $("compare").innerHTML = "";
+      return;
+    }
+    $("history").innerHTML = `<table>
+      <thead><tr><th>Порівняти</th><th>Запуск</th><th>Дата</th><th class="num">Платних</th><th class="num">Утримання</th><th class="num">Різниця інсайтів</th><th class="num">Відбиток</th><th></th></tr></thead>
+      <tbody>${list.map((r) => `<tr>
+        <td><input type="checkbox" class="cmp" data-id="${esc(r.id)}" style="width:auto"></td>
+        <td>${esc(r.name)}</td>
+        <td>${esc(r.createdAt.slice(0, 16).replace("T", " "))}</td>
+        <td class="num">${r.metrics.paid}</td>
+        <td class="num">${pc(r.metrics.renewalRate)}</td>
+        <td class="num">${pp(r.metrics.gapPp)}</td>
+        <td class="num"><code>${esc(r.dataset.fingerprint)}</code></td>
+        <td><button class="ghost del" data-id="${esc(r.id)}" type="button" style="margin:0;padding:6px 10px">×</button></td>
+      </tr>`).join("")}</tbody></table>`;
+    document.querySelectorAll(".del").forEach((b) => b.addEventListener("click", () => {
+      window.PocketStore.remove(b.dataset.id).then(renderHistory).catch((e) => msg($("store-msg"), e.message, true));
+    }));
+    document.querySelectorAll(".cmp").forEach((c) => c.addEventListener("change", compare));
+    $("compare").innerHTML = "";
+  }
+
+  async function compare() {
+    const checked = Array.from(document.querySelectorAll(".cmp:checked")).map((c) => c.dataset.id);
+    if (checked.length !== 2) { $("compare").innerHTML = checked.length ? '<p class="muted">Оберіть два запуски для порівняння.</p>' : ""; return; }
+    const list = await window.PocketStore.load();
+    const a = list.find((r) => r.id === checked[0]), b = list.find((r) => r.id === checked[1]);
+    const rows = [
+      ["Платних", a.metrics.paid, b.metrics.paid, ""],
+      ["Утримання", pc(a.metrics.renewalRate), pc(b.metrics.renewalRate), pp(b.metrics.renewalRate - a.metrics.renewalRate)],
+      ["Різниця відкривачів", pp(a.metrics.gapPp), pp(b.metrics.gapPp), pp(b.metrics.gapPp - a.metrics.gapPp)],
+      ["Збої синхронізації (утримання)", pc(a.metrics.problems.sync), pc(b.metrics.problems.sync), pp(b.metrics.problems.sync - a.metrics.problems.sync)],
+      ["Без проблем (утримання)", pc(a.metrics.problems.none), pc(b.metrics.problems.none), pp(b.metrics.problems.none - a.metrics.problems.none)],
+      ["Відбиток набору", a.dataset.fingerprint, b.dataset.fingerprint, a.dataset.fingerprint === b.dataset.fingerprint ? "дані ті самі" : "дані різні"],
+    ];
+    $("compare").innerHTML = `<h3>Порівняння: ${esc(a.name)} → ${esc(b.name)}</h3>
+      <table><thead><tr><th>Показник</th><th class="num">${esc(a.name)}</th><th class="num">${esc(b.name)}</th><th class="num">Зміна</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td></tr>`).join("")}</tbody></table>`;
+  }
+
+  // Події
+  ["users", "events", "insights"].forEach((k) => {
+    const id = k === "users" ? "f-users" : k === "events" ? "f-events" : "f-insights";
+    $(id).addEventListener("change", () => readFile($(id), k));
+  });
+  ["users", "events", "insights"].forEach((k) => {
+    $("dl-" + k).addEventListener("click", () => download(k + ".csv", window.PocketCsv.stringify(state[k])));
+  });
+  $("load-sample").addEventListener("click", () => {
+    Promise.all(["users", "events", "insights"].map((k) =>
+      fetch("samples/" + k + ".csv").then((r) => { if (!r.ok) throw new Error(k); return r.text(); })
+    )).then(([u, e, i]) => {
+      state.texts = { users: u, events: e, insights: i };
+      state.users = window.PocketCsv.parse(u);
+      state.events = window.PocketCsv.parse(e);
+      state.insights = window.PocketCsv.parse(i);
+      msg($("import-msg"), "Завантажено синтетичний приклад.", false);
+      refresh();
+    }).catch(() => msg($("import-msg"), "Не вдалося завантажити приклад. Запущено сервер з папки web?", true));
+  });
+
+  $("run").addEventListener("click", async () => {
+    const m = window.PocketAnalysis.analyze(state.users, state.events);
+    renderResult(m);
+    const name = $("run-name").value.trim() || ("Запуск " + new Date().toLocaleString("uk-UA"));
+    const run = {
+      id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)),
+      name: name,
+      createdAt: new Date().toISOString(),
+      dataset: {
+        users: state.users.length,
+        events: state.events.length,
+        insights: state.insights ? state.insights.length : null,
+        fingerprint: window.PocketAnalysis.fingerprint(state.texts.users + "\n" + state.texts.events),
+      },
+      metrics: m,
+    };
+    try {
+      await window.PocketStore.add(run);
+      await renderHistory();
+      msg($("store-msg"), window.PocketStore.warning() || ("Запуск «" + name + "» збережено" + (window.PocketStore.mode() === "file" ? " у файл data/history/runs.json." : " у браузері.")), !!window.PocketStore.warning());
+    } catch (e) {
+      msg($("store-msg"), "Не вдалося зберегти: " + e.message, true);
+    }
+  });
+
+  $("export-hist").addEventListener("click", async () => {
+    const list = await window.PocketStore.load();
+    download("pocket-history.json", window.PocketStore.exportJson(list));
+  });
+  $("import-hist").addEventListener("change", () => {
+    const f = $("import-hist").files[0];
+    if (!f) return;
+    f.text().then((t) => window.PocketStore.importJson(t)).then((res) => {
+      msg($("store-msg"), "Імпортовано нових запусків: " + res.added, false);
+      return renderHistory();
+    }).catch((e) => msg($("store-msg"), "Не вдалося імпортувати: " + e.message, true));
+  });
+
+  window.PocketStore.init().then(renderHistory);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Завдання 2: перевірка транзакцій і економіка</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="topbar"><div class="wrap">
+    <a class="brand" href="index.html">Pocket · кейс</a>
+    <nav class="links" aria-label="Розділи">
+      <a href="index.html" >Головна</a>
+      <a href="task1.html" >Завдання 1</a>
+      <a href="task2.html" aria-current="page">Завдання 2</a>
+    <a href="data.html">Дані</a>
+  </nav>
+  </div></div>
+<div class="wrap">
+<section class="hero"><span class="eyebrow">Завдання 2 · Прототип і юніт-економіка</span><h1>Перевірка транзакцій</h1><p class="lead">Прототип правил на неповних даних, розрахунок вартості AI в межах бюджету і порівняння з Daily AI Coach.</p></section>
+
+  
+
+  <h2>1. Прототип: вхід → обробка → вихід</h2>
+  <p>Вставте події користувача у форматі JSON. Приклад синтетичний, його можна змінити. Правила не видаляють транзакції автоматично: лише позначають їх для перевірки.</p>
+
+  <div class="grid grid-2">
+    <div>
+      <label for="events">Події (JSON-масив)</label>
+      <textarea id="events" spellcheck="false"></textarea>
+      <label for="asof">Дата перевірки</label>
+      <input id="asof" type="date" value="2026-09-15">
+      <button id="run" type="button">Перевірити</button>
+      <button id="reset" type="button" class="ghost">Скинути приклад</button>
+      <div id="input-error" class="alert" role="alert" hidden></div>
+    </div>
+
+    <div aria-live="polite">
+      <div id="status" class="card"></div>
+      <div id="messages"></div>
+      <div id="dups"></div>
+      <div id="suggest"></div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:28px">Тест-кейси (синтетичні, запускаються в браузері)</h3>
+  <p class="muted">Кожен кейс перевіряє одне правило. Дані вигадані, реальні дані кейсу тут не використовуються.</p>
+  <div id="tests" class="table-wrap"></div>
+
+  <h2>2. Юніт-економіка</h2>
+  <p class="muted">Вхідні дані з умови кейсу. Частоту, токени, ставку розробника і часові параметри можна змінити: результат перерахується.</p>
+
+  <div class="grid grid-2">
+    <div>
+      <label for="calls">Викликів на платного на місяць</label>
+      <input id="calls" type="number" min="0" step="1" value="30">
+      <label for="tin">Вхідні токени на виклик</label>
+      <input id="tin" type="number" min="0" step="50" value="1500">
+      <label for="tout">Вихідні токени на виклик</label>
+      <input id="tout" type="number" min="0" step="10" value="200">
+      <label for="pin">Ціна Lite, вхід, $ за 1 млн</label>
+      <input id="pin" type="number" min="0" step="0.01" value="0.35">
+      <label for="pout">Ціна Lite, вихід, $ за 1 млн</label>
+      <input id="pout" type="number" min="0" step="0.01" value="1.50">
+    </div>
+    <div>
+      <label for="rate">Ставка розробника, $/год</label>
+      <input id="rate" type="number" min="0" step="1" value="40">
+      <label for="build">Розробка, годин</label>
+      <input id="build" type="number" min="0" step="10" value="240">
+      <label for="amort">Амортизація, місяців</label>
+      <input id="amort" type="number" min="1" step="1" value="12">
+      <label for="support">Підтримка, годин на місяць</label>
+      <input id="support" type="number" min="0" step="1" value="10">
+      <label for="base">Модельна база платних</label>
+      <input id="base" type="number" min="1" step="1" value="5223">
+    </div>
+  </div>
+
+  <div id="econ" class="grid grid-2" style="margin-top:18px"></div>
+  <div id="econ-compare" style="margin-top:18px"></div>
+
+  <h2>3. AI Work Log</h2>
+  <div class="card">
+    <p>Інструменти: Claude (Claude Code) і пошук у вебі.</p>
+    <ul class="plain">
+      <li>Аналіз даних і розрахунки: скрипти на Python (pandas), кожна цифра звірена з даними.</li>
+      <li>Правила прототипу перевірялись на мітках аналітиків, але в логіці вони не використовуються.</li>
+      <li>Ставки розробника: пошук у вебі (Second Talent, mid-рівень).</li>
+      <li>Чернетки текстів вичитувались і скорочувались під ліміти символів.</li>
+      <li>Припущення (токени, частота, ставки) позначені явно. Висновки і рішення ухвалювались особисто.</li>
+    </ul>
+  </div>
+
+  <footer>Розрахунок окупності: 5 місяців витрат на користувача (1 до продовження + 4 після), дохід від продовження — 4 місяці без AI. Ставка розробника — орієнтир для mid-рівня в Україні, не точна вартість.</footer>
+</div>
+
+<script src="js/rules.js"></script>
+<script src="js/economics.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const money = (x) => "$" + Number(x).toFixed(2).replace(".", ",");
+
+  const SAMPLE = [
+    { event_id: "D1", user_id: "demo", event_date: "2026-09-02", event_type: "transaction", amount_usd: 24.15, merchant: "Lidl", category: "Groceries", imported_date: "2026-09-02" },
+    { event_id: "D2", user_id: "demo", event_date: "2026-09-03", event_type: "transaction", amount_usd: 14.82, merchant: "Shell", category: "Transport", imported_date: "2026-09-03" },
+    { event_id: "D3", user_id: "demo", event_date: "2026-09-05", event_type: "transaction", amount_usd: 40.10, merchant: "Auchan", category: "Groceries", imported_date: "2026-09-05" },
+    { event_id: "D4", user_id: "demo", event_date: "2026-09-08", event_type: "transaction", amount_usd: 19.90, merchant: "Bolt", category: "Transport", imported_date: "2026-09-08" },
+    { event_id: "D5", user_id: "demo", event_date: "2026-09-08", event_type: "duplicate_transaction", amount_usd: 19.90, merchant: "Bolt", category: "Transport", imported_date: "2026-09-08" },
+    { event_id: "D6", user_id: "demo", event_date: "2026-09-10", event_type: "sync_failed", amount_usd: null, merchant: null, category: null, imported_date: null },
+    { event_id: "D7", user_id: "demo", event_date: "2026-09-11", event_type: "transaction", amount_usd: 52.0, merchant: "Rewe", category: "Groceries", imported_date: "2026-09-14" }
+  ];
+  $("events").value = JSON.stringify(SAMPLE, null, 2);
+  $("reset").addEventListener("click", () => { $("events").value = JSON.stringify(SAMPLE, null, 2); $("asof").value = "2026-09-15"; run(); });
+
+  function run() {
+    const err = $("input-error");
+    let events;
+    try {
+      events = JSON.parse($("events").value);
+      if (!Array.isArray(events)) throw new Error("Очікується масив подій");
+      err.hidden = true;
+    } catch (e) {
+      err.hidden = false;
+      err.textContent = "Не вдалось прочитати JSON: " + e.message;
+      return;
+    }
+    if (!$("asof").value) { err.hidden = false; err.textContent = "Вкажіть дату перевірки."; return; }
+    const r = window.PocketRules.run(events, $("asof").value);
+
+    $("status").innerHTML = r.data_issue
+      ? `<span class="pill">Дані неповні</span><h3>Суму за період не показуємо</h3><p class="muted">Є проблеми з даними. Спочатку їх варто перевірити.</p>`
+      : `<span class="pill">Дані в порядку</span><h3>Суми: ${money(r.total_raw_usd)}</h3><p class="muted">Транзакцій за 14 днів: ${r.tx_in_window}.</p>`;
+
+    $("messages").innerHTML = r.messages.length
+      ? `<ul class="plain">${r.messages.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>`
+      : "";
+
+    $("dups").innerHTML = r.dup_candidates.length
+      ? `<h3 style="margin-top:14px">Кандидати на дубль</h3><table><thead><tr><th>ID</th><th class="num">Сума</th></tr></thead><tbody>${
+          r.dup_candidates.map((id) => {
+            const t = events.find((e) => e.event_id === id) || {};
+            return `<tr><td>${esc(id)}</td><td class="num">${money(t.amount_usd || 0)}</td></tr>`;
+          }).join("")}</tbody></table>`
+      : "";
+
+    $("suggest").innerHTML = r.category_suggestions.length
+      ? `<h3 style="margin-top:14px">Пропозиції категорії</h3><table><thead><tr><th>ID</th><th>Система</th><th>Пропозиція</th></tr></thead><tbody>${
+          r.category_suggestions.map((s) => `<tr><td>${esc(s.event_id)}</td><td>${esc(s.system)}</td><td>${esc(s.suggest)}</td></tr>`).join("")}</tbody></table>`
+      : "";
+  }
+
+
+  // Синтетичні тест-кейси. Кожен перевіряє одне правило.
+  const T_AS_OF = "2026-09-15";
+  const tx = (id, date, amt, m, cat, imp) => ({ event_id: id, user_id: "t", event_date: date, event_type: "transaction", amount_usd: amt, merchant: m, category: cat, imported_date: imp || date });
+  const TESTS = [
+    { name: "Чистий користувач", expect: "Суми показуються",
+      events: [tx("c1", "2026-09-02", 10, "Lidl", "Groceries"), tx("c2", "2026-09-05", 12.5, "Shell", "Transport"), tx("c3", "2026-09-09", 7, "Bistro", "Dining")],
+      check: (r) => r.show_spending_claim === true && r.data_issue === false },
+    { name: "Дубль", expect: "Один дубль позначено, суми не показуються",
+      events: [tx("d1", "2026-09-08", 19.9, "Bolt", "Transport"), tx("d2", "2026-09-08", 19.9, "Bolt", "Transport"), tx("d3", "2026-09-10", 5, "Lidl", "Groceries")],
+      check: (r) => r.dup_candidates.length === 1 && r.show_spending_claim === false },
+    { name: "Збій синхронізації і запізнілий імпорт", expect: "Суми позначено як неповні",
+      events: [tx("s1", "2026-09-11", 52, "Rewe", "Groceries", "2026-09-14"), { event_id: "s2", user_id: "t", event_date: "2026-09-10", event_type: "sync_failed" }],
+      check: (r) => r.sync.sync_failed_events === 1 && r.sync.late_imports === 1 && r.show_spending_claim === false },
+    { name: "Одне виправлення категорії", expect: "Узагальнення не відбувається",
+      events: [tx("o1", "2026-08-20", 10.21, "Metro", "Transport"), { event_id: "o2", user_id: "t", event_date: "2026-08-21", event_type: "category_corrected", merchant: "Metro", category: "Transport", corrected_category: "Dining", related_id: "o1" }, tx("o3", "2026-09-10", 3, "Metro", "Transport")],
+      check: (r) => r.category_suggestions.length === 0 },
+    { name: "Три виправлення для продавця", expect: "Пропозиція для нової покупки від продавця",
+      events: [tx("g1", "2026-08-05", 7.8, "Bolt", "Dining"), tx("g2", "2026-08-08", 9, "Bolt", "Dining"), tx("g3", "2026-08-13", 23.7, "Bolt", "Dining"), tx("g4", "2026-08-18", 11.4, "Bolt", "Dining"),
+        { event_id: "f1", user_id: "t", event_date: "2026-08-10", event_type: "category_corrected", merchant: "Bolt", category: "Dining", corrected_category: "Transport", related_id: "g1" },
+        { event_id: "f2", user_id: "t", event_date: "2026-08-15", event_type: "category_corrected", merchant: "Bolt", category: "Dining", corrected_category: "Transport", related_id: "g2" },
+        { event_id: "f3", user_id: "t", event_date: "2026-08-19", event_type: "category_corrected", merchant: "Bolt", category: "Dining", corrected_category: "Transport", related_id: "g3" },
+        tx("g5", "2026-09-10", 29.55, "Bolt", "Dining")],
+      check: (r) => r.category_suggestions.length === 1 && r.category_suggestions[0].event_id === "g5" },
+    { name: "Дубль і збій разом (неповні дані)", expect: "Обидві проблеми, суми не показуються",
+      events: [tx("x1", "2026-09-03", 19.23, "Amazon", "Shopping"), tx("x2", "2026-09-03", 19.23, "Amazon", "Shopping"), { event_id: "x3", user_id: "t", event_date: "2026-09-12", event_type: "sync_failed" }],
+      check: (r) => r.dup_candidates.length === 1 && r.sync.sync_failed_events === 1 && r.show_spending_claim === false },
+  ];
+
+  function renderTests() {
+    const rows = TESTS.map((t) => {
+      const r = window.PocketRules.run(t.events, T_AS_OF);
+      const ok = t.check(r);
+      return `<tr><td>${esc(t.name)}</td><td>${esc(t.expect)}</td><td><span class="pill">${ok ? "пройдено" : "не пройдено"}</span></td></tr>`;
+    });
+    const passed = TESTS.filter((t) => t.check(window.PocketRules.run(t.events, T_AS_OF))).length;
+    $("tests").innerHTML = `<p><strong>${passed} з ${TESTS.length}</strong> пройдено</p>
+      <table><thead><tr><th>Кейс</th><th>Очікуємо</th><th>Результат</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  }
+
+  // Порівняння з Daily AI Coach і загальна вартість для бази
+  function renderCompare(p) {
+    const base = window.PocketEconomics.compute(p);
+    const lite = window.PocketEconomics.compute(Object.assign({}, p, { callsPerMonth: 30, tokensIn: 12000, tokensOut: 600 }));
+    const pro = window.PocketEconomics.compute(Object.assign({}, p, { callsPerMonth: 30, tokensIn: 12000, tokensOut: 600, priceIn: 3, priceOut: 15 }));
+    const row = (name, m) => `<tr><td>${name}</td><td class="num">${money(m.featurePerUser)}</td><td class="num">${money(m.totalAi)}</td><td class="num">${Math.round(m.pctOfLimit)}%</td><td class="num">${money(m.featurePerUser * (p.base || 5223))}</td><td class="num">+${String(m.breakevenPp.toFixed(1)).replace(".", ",")} п.п.</td></tr>`;
+    const baseMonthly = base.featurePerUser * (p.base || 5223);
+    const baseWithCur = base.totalAi * (p.base || 5223);
+    const dev = base.fixedMonth;
+    $("econ-compare").innerHTML = `
+      <h3>Порівняння з Daily AI Coach</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Сценарій</th><th class="num">AI на платного</th><th class="num">Разом з поточними</th><th class="num">% ліміту</th><th class="num">AI для бази/міс</th><th class="num">Потрібно renewal</th></tr></thead>
+        <tbody>${row("Фіча «Перевірка транзакцій»", base)}${row("Daily AI Coach на Lite", lite)}${row("Daily AI Coach на Pro", pro)}</tbody>
+      </table></div>
+      <div class="card" style="margin-top:14px">
+        <p class="kicker">Для модельної бази (${(p.base || 5223).toLocaleString("uk-UA")} платних)</p>
+        <p>AI фічі: <strong>${money(baseMonthly)}/міс</strong> · з поточними AI: <strong>${money(baseWithCur)}/міс</strong></p>
+        <p>Розробка і підтримка: <strong>${money(dev)}/міс</strong></p>
+        <p>Разом: <strong>${money(baseMonthly + dev)}/міс</strong></p>
+      </div>`;
+  }
+
+  function num(id) { return Number($(id).value); }
+  function econ() {
+    const p = {
+      callsPerMonth: num("calls"), tokensIn: num("tin"), tokensOut: num("tout"),
+      priceIn: num("pin"), priceOut: num("pout"), devRate: num("rate"),
+      buildHours: num("build"), amortMonths: num("amort"), supportHours: num("support"), base: num("base"),
+    };
+    const m = window.PocketEconomics.compute(p);
+    renderCompare(p);
+    const fmt = (x, d) => Number(x).toFixed(d).replace(".", ",");
+    $("econ").innerHTML = `
+      <div class="card">
+        <h3>Вартість на платного</h3>
+        <div class="big">${money(m.featurePerUser)}</div>
+        <p class="muted">на місяць, лише виклики фічі</p>
+        <p>Разом з поточними AI (${money(0.06)}): <strong>${money(m.totalAi)}</strong></p>
+        <p>Ліміт ${money(m.limit)} (10% доходу ${money(m.revAfter)}). ${m.withinLimit ? "Вкладаємось." : "<strong>Понад ліміт.</strong>"}</p>
+      </div>
+      <div class="card">
+        <h3>Окупність</h3>
+        <div class="big">+${fmt(m.breakevenPp, 2)} п.п.</div>
+        <p class="muted">потрібний приріст renewal з урахуванням розробки і підтримки</p>
+        <p>Без розробки: +${fmt(m.breakevenNoFixedPp, 2)} п.п.</p>
+        <p>Фіксовані витрати: ${money(m.fixedMonth)}/міс (${money(m.fixedPerUser)} на платного)</p>
+      </div>`;
+  }
+
+  ["calls","tin","tout","pin","pout","rate","build","amort","support","base"].forEach((id) =>
+    $(id).addEventListener("input", econ));
+  $("run").addEventListener("click", run);
+  run();
+  econ();
+  renderTests();
+})();
+</script>
+</body>
+</html>
