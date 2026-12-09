@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Завдання 1: аналіз утримання</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">Завдання 1 · Аналіз даних і продуктове рішення</p>
+    <h1>Чи підвищують AI Insights утримання?</h1>
+    <nav aria-label="Розділи">
+      <a href="index.html">Головна</a>
+      <a href="task1.html" aria-current="page">Завдання 1</a>
+      <a href="task2.html">Завдання 2</a>
+    </nav>
+  </header>
+
+  <section class="verdict" aria-labelledby="v">
+    <p class="kicker" id="v">Вердикт</p>
+    <strong>Частково: кореляція є, причинність не доведена.</strong>
+    <p style="margin-top:8px">Відкривачі продовжують підписку частіше, але це спостережні дані без контрольної групи. Людям, які самі відкривають інсайти, можна бути мотивованішими від початку.</p>
+  </section>
+
+  <h2>1. Перевірка висновку команди</h2>
+  <p class="muted">Платні користувачі після тріалу: 355. Перше продовження: 252 (71%).</p>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <h3>Утримання за відкриттями AI Insights</h3>
+      <div class="bar" role="img" aria-label="Відкривали: 75,8 відсотка. Не відкривали: 65,2 відсотка.">
+        <div class="bar-label"><span>Відкривали (194)</span><span>75,8%</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:75.8%"></div></div>
+      </div>
+      <div class="bar" role="img" aria-label="Не відкривали: 65,2 відсотка.">
+        <div class="bar-label"><span>Не відкривали (161)</span><span>65,2%</span></div>
+        <div class="bar-track"><div class="bar-fill hatch" style="width:65.2%"></div></div>
+      </div>
+      <p class="muted">Різниця: +10,6 п.п.</p>
+    </div>
+
+    <div class="card">
+      <h3>Ефект у групах активності</h3>
+      <p class="muted">Активність рахуємо без самих відкриттів, щоб не порахувати відкриття двічі.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Квартиль</th><th class="num">Не відкривали</th><th class="num">Відкривали</th><th class="num">Різниця</th></tr></thead>
+        <tbody>
+          <tr><td>1 (найменше)</td><td class="num">71%</td><td class="num">85%</td><td class="num">+14</td></tr>
+          <tr><td>2</td><td class="num">68%</td><td class="num">80%</td><td class="num">+12</td></tr>
+          <tr><td>3</td><td class="num">68%</td><td class="num">72%</td><td class="num">+5</td></tr>
+          <tr><td>4 (найбільше)</td><td class="num">56%</td><td class="num">66%</td><td class="num">+10</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div class="alert">
+    <strong>Банк:</strong> серед тих, у кого банк підключено, відкривачі утримуються на +18,5 п.п. краще (76% проти 58%). Серед тих, у кого банку немає, різниця зворотна (71% проти 81%), але вибірка з 21 відкривачем занадто мала для висновку.
+  </div>
+
+  <h2>2. Головна проблема</h2>
+  <p>Ненадійність даних про транзакції. Сигнали з відтоком:</p>
+  <table>
+    <thead><tr><th>Проблема</th><th class="num">Користувачів</th><th class="num">Продовжили</th><th class="num">Відтоки</th></tr></thead>
+    <tbody>
+      <tr><td>Збій синхронізації (банк не надсилає 3+ дні)</td><td class="num">80</td><td class="num">50%</td><td class="num">40</td></tr>
+      <tr><td>Виправлення категорій</td><td class="num">93</td><td class="num">56%</td><td class="num">41</td></tr>
+      <tr><td>Звернення в підтримку</td><td class="num">77</td><td class="num">53%</td><td class="num">36</td></tr>
+      <tr><td>Дублікати транзакцій</td><td class="num">49</td><td class="num">47%</td><td class="num">26</td></tr>
+      <tr><td>Жодної проблеми</td><td class="num">175</td><td class="num">86%</td><td class="num">—</td></tr>
+    </tbody>
+  </table>
+  <p class="muted" style="margin-top:10px">Із 103 відтоків 78 мали принаймні одну проблему з даними. Групи частково перетинаються, тому відтоки не додаються.</p>
+
+  <h3 style="margin-top:20px">Причини скасування (відповіді користувачів)</h3>
+  <table>
+    <thead><tr><th>Причина</th><th class="num">Відповідей</th></tr></thead>
+    <tbody>
+      <tr><td>Ціна</td><td class="num">16</td></tr>
+      <tr><td>Не відповів</td><td class="num">14</td></tr>
+      <tr><td>Транзакції не імпортувались <span class="pill">дані</span></td><td class="num">10</td></tr>
+      <tr><td>Замало цінності</td><td class="num">10</td></tr>
+      <tr><td>Не користуються достатньо</td><td class="num">9</td></tr>
+      <tr><td>Хибні категорії <span class="pill">дані</span></td><td class="num">6</td></tr>
+      <tr><td>Дублікати витрат <span class="pill">дані</span></td><td class="num">5</td></tr>
+      <tr><td>Ненадійне банківське з'єднання <span class="pill">дані</span></td><td class="num">5</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Причини з позначкою «дані» разом: 26 з 82 відповідей (без урахування 21 неоплати, що скасувалась автоматично).</p>
+
+  <h2>3. AI-фіча</h2>
+  <div class="card">
+    <h3>«Перевірка транзакцій»</h3>
+    <p><span class="pill">Аудиторія</span> платні користувачі з підключеним банком і хоча б однією проблемою з даними.</p>
+    <p><span class="pill">Проблема</span> вони бачать неправильні витрати і не розуміють, чому.</p>
+    <p><span class="pill">Рішення</span> щодня перевіряє імпорт, знаходить можливі дублі за правилом, пояснює збій і пропонує категорію через Lite. Рішення завжди за користувачем.</p>
+    <p><span class="pill">Чому зараз</span> відтік у цій групі найбільший, фіча виправляє дані, а не додає нові інсайти на неправильних даних, і коштує мало.</p>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:16px">
+    <div class="card">
+      <h3>Ризик</h3>
+      <p>Фіча помилково позначить справжню покупку як дубль.</p>
+      <p><strong>Обмеження:</strong> нічого не видаляється автоматично; дубль лише пропонується з можливістю відміни; категорію LLM не змінює без дії користувача.</p>
+    </div>
+    <div class="card">
+      <h3>Як перевіримо</h3>
+      <ul class="plain">
+        <li>A/B-тест на реальному трафіку, розподіл за user_id.</li>
+        <li>Метрика: renewal через 30 днів після першої оплати.</li>
+        <li>Guardrails: скасування, підтримка, thumbs_down, відхилені дублі, вартість AI.</li>
+        <li>Для різниці 5 п.п. від 71% потрібно ~1 200 користувачів на групу.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>Цифри узагальнено з аналізу даних кейсу. Це кореляції, а не доведений причинний ефект.</footer>
+</div>
+</body>
+</html>
