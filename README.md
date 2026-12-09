@@ -45,6 +45,18 @@ python3 scripts/make_sample.py 7 web/samples
 
 Генератор робить випадкові дані, не пов'язані з кейсом.
 
+## Публікація на GitHub Pages
+
+Сайт: https://michael-007-commits.github.io/pocket-transactions-check/
+
+Після змін у `web/` закомітьте їх на `main` і запустіть:
+
+```bash
+bash scripts/publish_pages.sh
+```
+
+Скрипт копіює `web/` у гілку `gh-pages`, яку віддає GitHub Pages. Гілку перезаписує повністю, тож правки в ній не робіть.
+
 ## LLM-пояснення (Claude Lite)
 
 `pocket_check/llm.py` пояснює результат правил людською мовою. Модель отримує лише агреговані ознаки (лічильники і тексти повідомлень), без ідентифікаторів користувачів і без сум окремих транзакцій.
