@@ -1,7 +1,7 @@
 """Локальний сервер: віддає web/ і зберігає історію аналізу у файл data/history/runs.json.
 
 Запуск (з кореня репозиторію):
-    python3 scripts/serve.py            # http://localhost:8080
+    python3 scripts/serve.py            # http://localhost:8787
     python3 scripts/serve.py 9000       # інший порт
 
 Слухає лише 127.0.0.1. Папка data/ не потрапляє в git.
@@ -91,7 +91,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"Застосунок: http://localhost:{port}  ·  історія: {HIST_FILE}")
     try:

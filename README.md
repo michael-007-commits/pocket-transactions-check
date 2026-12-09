@@ -12,9 +12,9 @@ python3 scripts/serve.py
 
 Після цього відкрийте у браузері:
 
-- http://localhost:8080 — головна;
-- http://localhost:8080/task1.html — аналіз утримання, вердикт, проблема, фіча;
-- http://localhost:8080/task2.html — перевірка подій (вставте JSON) і калькулятор юніт-економіки.
+- http://localhost:8787 — головна;
+- http://localhost:8787/task1.html — аналіз утримання, вердикт, проблема, фіча;
+- http://localhost:8787/task2.html — перевірка подій (вставте JSON) і калькулятор юніт-економіки.
 
 Правила в `web/js/rules.js` і економіка в `web/js/economics.js` — це порти модулів з `pocket_check/`. Перевірено: результати збігаються з Python на тест-кейсах.
 
